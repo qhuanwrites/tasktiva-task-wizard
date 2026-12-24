@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post a task — TaskTiva</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f3f5f8; --text: #14181d; --muted: #4b5563;
+    --border: #c3c9d2; --accent: #0b4f9c; --accent-ink: #ffffff;
+    --ok: #17603a; --ok-bg: #e6f4ea; --warn: #7a4a00; --warn-bg: #fdf1d6;
+    --bad: #9b1c1c; --bad-bg: #fde8e8; --focus: #0b4f9c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101418; --panel: #182028; --text: #e8edf2; --muted: #a9b4c0;
+      --border: #3a4756; --accent: #8ab4f8; --accent-ink: #0b1a2b;
+      --ok: #7bd88f; --ok-bg: #12301f; --warn: #f5c26b; --warn-bg: #33260f;
+      --bad: #ff9a9a; --bad-bg: #3a1616; --focus: #8ab4f8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101418; --panel: #182028; --text: #e8edf2; --muted: #a9b4c0;
+    --border: #3a4756; --accent: #8ab4f8; --accent-ink: #0b1a2b;
+    --ok: #7bd88f; --ok-bg: #12301f; --warn: #f5c26b; --warn-bg: #33260f;
+    --bad: #ff9a9a; --bad-bg: #3a1616; --focus: #8ab4f8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1rem; }
+  a { color: var(--accent); }
+  .skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-ink); padding: .6rem 1rem; }
+  .skip:focus { left: .5rem; top: .5rem; z-index: 10; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  header.top { border-bottom: 1px solid var(--border); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
+  .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+  .brand svg { width: 1.5rem; height: 1.5rem; }
+  .crumb { color: var(--muted); font-weight: 400; }
+
+  main { padding: 1.5rem 0 3rem; }
+  .eyebrow { margin: 0 0 .25rem; color: var(--muted); font-size: .875rem; text-transform: uppercase; letter-spacing: .06em; }
+  h1 { margin: 0 0 .75rem; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.2; }
+
+  .stepper { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; padding: 0; margin: 0 0 1.25rem; }
+  .stepper li { display: flex; align-items: center; gap: .5rem; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--panel); color: var(--muted); font-weight: 600; }
+  .stepper li .num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: .9rem; }
+  .stepper li[aria-current="step"] { border-color: var(--accent); color: var(--text); background: var(--bg); }
+  .stepper li[aria-current="step"] .num { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .stepper li.done .num { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+
+  form { border: 1px solid var(--border); border-radius: .75rem; padding: 1rem; background: var(--panel); }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { font-size: 1.2rem; font-weight: 700; padding: 0; margin-bottom: .5rem; }
+  .field { display: grid; gap: .3rem; margin-bottom: .9rem; }
+  label { font-weight: 600; }
+  input[type="text"], input[type="number"], textarea, select {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
+    border-radius: .5rem; padding: .55rem .7rem; width: 100%;
+  }
+  .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+  .error-text { margin: 0; color: var(--bad); font-weight: 600; }
+  .field.invalid input, .field.invalid textarea { border-color: var(--bad); }
+
+  .errors { margin: 0 0 1rem; padding: .6rem .8rem; border: 2px solid var(--bad); border-radius: .5rem; background: var(--bad-bg); color: var(--bad); }
+  .errors ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+
+  .checklist { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: .4rem; }
+  .checklist li { display: flex; gap: .5rem; align-items: flex-start; }
+  .checklist input { margin-top: .3rem; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+
+  .review dl { display: grid; grid-template-columns: 10rem 1fr; gap: .4rem 1rem; margin: 0; }
+  .review dt { color: var(--muted); font-weight: 600; }
+  .review dd { margin: 0; }
+
+  .nav { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  .btn { font: inherit; font-weight: 700; padding: .65rem 1rem; border-radius: .5rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn[disabled] { opacity: .55; cursor: not-allowed; }
+  .status { margin: .75rem 0 0; font-weight: 600; }
+
+  details { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: .75rem; }
+  summary { cursor: pointer; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; margin-top: .5rem; font-size: .95rem; }
+  caption { text-align: left; color: var(--muted); padding-bottom: .25rem; }
+  th, td { border: 1px solid var(--border); padding: .35rem .5rem; text-align: left; }
+  th { background: var(--panel); }
+
+  @media (max-width: 720px) {
+    .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .review dl { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 420px) {
+    .stepper { grid-template-columns: 1fr; }
+    .btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the form</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" role="img" aria-label="TaskTiva mark: a check inside a rounded square">
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M7 12.5l3.2 3.2L17 8.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>TaskTiva</span><span class="crumb">/ Post a task</span>
+    </div>
+    <button id="theme" class="btn" type="button" aria-pressed="false">Dark theme</button>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <p class="eyebrow">New task</p>
+  <h1>Post a task in 4 steps</h1>
+
+  <ol class="stepper" id="stepper" aria-label="Steps">
+    <li id="st1" aria-current="step"><span class="num">1</span> Title</li>
+    <li id="st2"><span class="num">2</span> Brief</li>
+    <li id="st3"><span class="num">3</span> Price</li>
+    <li id="st4"><span class="num">4</span> Review</li>
+  </ol>
+
+  <form id="wizard" novalidate>
+    <div id="errors" class="errors" role="alert" hidden></div>
+
+    <fieldset id="step-1">
+      <legend>1. Title</legend>
+      <div class="field" id="f-title">
+        <label for="title">Task title</label>
+        <input id="title" name="title" type="text" maxlength="80" value="Write 12 product descriptions for a handmade candle shop" aria-describedby="title-hint">
+        <p class="hint" id="title-hint">One line. Say what the work is, not how to do it.</p>
+      </div>
+      <div class="nav">
+        <button type="button" class="btn primary" id="next1">Next: brief</button>
+      </div>
+    </fieldset>
+
+    <fieldset id="step-2" hidden>
+      <legend>2. Brief</legend>
+      <div class="field" id="f-brief">
+        <label for="brief">What should the worker do?</label>
+        <textarea id="brief" name="brief" rows="4">Write 12 product descriptions for a handmade candle shop. Each description: 60 words or fewer, names the scent notes and the burn time, no health claims, no exclamation marks.</textarea>
+        <p class="hint">Plain words. A stranger should be able to do the task without asking a question.</p>
+      </div>
+      <div class="field" id="f-checks">
+        <span id="checks-label" style="font-weight:600">Checks the reviewer will make</span>
+        <ul class="checklist" aria-labelledby="checks-label">
+          <li><input type="checkbox" id="c1" checked><label for="c1">Twelve descriptions, one per product, 60 words or fewer.</label></li>
+          <li><input type="checkbox" id="c2" checked><label for="c2">Each description names the scent notes and the burn time.</label></li>
+          <li><input type="checkbox" id="c3" checked><label for="c3">No health claims; no exclamation marks.</label></li>
+        </ul>
+        <p class="hint">Tick at least one check.</p>
+      </div>
+      <div class="nav">
+        <button type="button" class="btn" id="back2">Back</button>
+        <button type="button" class="btn primary" id="next2">Next: price</button>
+      </div>
+    </fieldset>
+
+    <fieldset id="step-3" hidden>
+      <legend>3. Price</legend>
+      <div class="field" id="f-price">
+        <label for="price">Reward (OUSD)</label>
+        <input id="price" name="price" type="number" min="1" max="500" step="1" value="12">
+        <p class="hint">Between 1 and 500 OUSD. The platform fee is 5% (0.6 OUSD at 12).</p>
+      </div>
+      <div class="field">
+        <label for="days">Time limit</label>
+        <select id="days" name="days">
+          <option>1 day</option>
+          <option selected>3 days</option>
+          <option>7 days</option>
+        </select>
+      </div>
+      <div class="nav">
+        <button type="button" class="btn" id="back3">Back</button>
+        <button type="button" class="btn primary" id="next3">Next: review</button>
+      </div>
+    </fieldset>
+
+    <fieldset id="step-4" hidden>
+      <legend>4. Review</legend>
+      <div class="review">
+        <dl>
+          <dt>Title</dt><dd id="r-title"></dd>
+          <dt>Brief</dt><dd id="r-brief"></dd>
+          <dt>Checks</dt><dd id="r-checks"></dd>
+          <dt>Reward</dt><dd id="r-price"></dd>
+          <dt>Time limit</dt><dd id="r-days"></dd>
+        </dl>
+      </div>
+      <div class="nav">
+        <button type="button" class="btn" id="back4">Back</button>
+        <button type="button" class="btn primary" id="post">Post task</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </fieldset>
+  </form>
+
+  <details>
+    <summary>Measured contrast (WCAG 2.2 AA)</summary>
+    <table>
+      <caption>Contrast ratios measured from the colours used in this page.</caption>
+      <thead><tr><th scope="col">Pair</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+      <tbody>
+        <tr><td>Body text on page</td><td>17.82:1</td><td>15.70:1</td></tr>
+        <tr><td>Muted text on page</td><td>7.56:1</td><td>8.79:1</td></tr>
+        <tr><td>Accent link on page</td><td>8.04:1</td><td>8.78:1</td></tr>
+        <tr><td>Button text on accent</td><td>8.04:1</td><td>8.33:1</td></tr>
+        <tr><td>Error text</td><td>6.94:1</td><td>7.92:1</td></tr>
+        <tr><td>Text on panel</td><td>16.32:1</td><td>13.97:1</td></tr>
+      </tbody>
+    </table>
+  </details>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("theme");
+  btn.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark";
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    btn.setAttribute("aria-pressed", String(!dark));
+    btn.textContent = dark ? "Dark theme" : "Light theme";
+  });
+  if (location.search.indexOf("theme=dark") >= 0) { root.setAttribute("data-theme", "dark"); btn.setAttribute("aria-pressed", "true"); btn.textContent = "Light theme"; }
+
+  var steps = [1, 2, 3, 4], cur = 1;
+  var errBox = document.getElementById("errors");
+  function el(id) { return document.getElementById(id); }
+  function show(n) {
+    cur = n;
+    for (var i = 1; i <= 4; i++) {
+      el("step-" + i).hidden = (i !== n);
+      var s = el("st" + i);
+      if (i === n) { s.setAttribute("aria-current", "step"); } else { s.removeAttribute("aria-current"); }
+      if (i < n) { s.classList.add("done"); } else { s.classList.remove("done"); }
+    }
+    errBox.hidden = true;
+    if (n === 4) { fillReview(); }
+    var first = el("step-" + n).querySelector("input, textarea, select, button");
+    if (first) first.focus();
+  }
+  function fail(list) {
+    errBox.innerHTML = "<strong>Fix " + list.length + " thing" + (list.length > 1 ? "s" : "") + " before you continue:</strong><ul>" +
+      list.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    errBox.hidden = false;
+  }
+  function checkedChecks() {
+    return ["c1", "c2", "c3"].filter(function (id) { return el(id).checked; });
+  }
+  el("next1").addEventListener("click", function () {
+    var t = el("title").value.trim();
+    if (!t) { fail(["Add a title."]); return; }
+    if (t.length > 80) { fail(["The title is longer than 80 characters."]); return; }
+    show(2);
+  });
+  el("next2").addEventListener("click", function () {
+    var b = el("brief").value.trim();
+    if (b.length < 20) { fail(["Add a brief of at least 20 characters."]); return; }
+    if (checkedChecks().length === 0) { fail(["Tick at least one check."]); return; }
+    show(3);
+  });
+  el("next3").addEventListener("click", function () {
+    var p = Number(el("price").value);
+    if (!p || p < 1 || p > 500) { fail(["Enter a reward between 1 and 500 OUSD."]); return; }
+    show(4);
+  });
+  el("back2").addEventListener("click", function () { show(1); });
+  el("back3").addEventListener("click", function () { show(2); });
+  el("back4").addEventListener("click", function () { show(3); });
+  function fillReview() {
+    el("r-title").textContent = el("title").value.trim();
+    el("r-brief").textContent = el("brief").value.trim();
+    el("r-checks").textContent = checkedChecks().map(function (id) { return el(id).nextElementSibling.textContent; }).join(" ");
+    el("r-price").textContent = el("price").value + " OUSD";
+    el("r-days").textContent = el("days").value;
+  }
+  el("post").addEventListener("click", function () {
+    el("status").textContent = "Posted. The task is open for workers; 12 OUSD is held in escrow.";
+  });
+  var m = location.search.match(/step=(\d)/);
+  var h = location.hash.match(/step(\d)/);
+  if (m) { show(Number(m[1])); } else if (h) { show(Number(h[1])); } else { show(1); }
+  if (location.search.indexOf("error=1") >= 0) { fail(["Add a title."]); }
+})();
+</script>
+</body>
+</html>
